@@ -1,5 +1,7 @@
+import { CUTE_PRESETS, TEXT_COLORS, FONTS } from '../themes';
+import { updateItemContent } from '../services/storage';
 import { useState, useRef } from 'react';
-import { API_URL, CUTE_PRESETS, TEXT_COLORS, FONTS } from '../themes';
+
 
 function parseNoteData(rawContent) {
   try {
@@ -25,18 +27,16 @@ export default function NoteCard({ id, data, selected }) {
 
   const persist = (nextState, el = textareaRef.current) => {
     setStyleState(nextState);
-    fetch(API_URL + '/' + id, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        content: JSON.stringify(nextState),
-        width: el ? el.offsetWidth : data.width,
-        height: el ? el.offsetHeight : data.height,
-      }),
-    });
-  };
+    updateItemContent(
+      id,
+      JSON.stringify(nextState),
+      el ? el.offsetWidth : data.width,
+      el ? el.offsetHeight : data.height
+    );
+};
 
-  const cardBg = styleState.customBg || '#ffffff';
+
+  const cardBg = styleState.customBg || '#e9d5ff';
   const cardBorder = styleState.borderColor || '#e2e8f0';
 
   const toolBtnStyle = {

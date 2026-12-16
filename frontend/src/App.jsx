@@ -8,7 +8,9 @@ import {
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 
-import { API_URL } from './themes';
+import { loadItems, saveAllItems, deleteItem } from './services/storage';
+
+
 import NoteCard from './components/NoteCard';
 import Sidebar from './components/Sidebar';
 import BottomControls from './components/BottomControls';
@@ -16,34 +18,28 @@ import BottomControls from './components/BottomControls';
 const nodeTypes = { noteCard: NoteCard };
 
 function CanvasBoard() {
-  const [nodes, setNodes, onNodesChange] = useNodesState([]);
-  const [zoomPercent, setZoomPercent] = useState(100);
-  const [boardBg, setBoardBg] = useState('#fdf8fa');
-  const [dotColor, setDotColor] = useState('#f9a8d4');
   const { screenToFlowPosition } = useReactFlow();
-
   const deleteNote = useCallback((id) => {
     setNodes((nds) => nds.filter((n) => n.id !== id));
-    fetch(API_URL + '/' + id, { method: 'DELETE' });
-  }, [setNodes]);
+    deleteItem(id);
+  }, []);
+
+  const [nodes, setNodes, onNodesChange] = useNodesState(() =>
+  loadItems().map((n) => ({
+    ...n,
+    data: { ...n.data, onDelete: deleteNote },
+  }))
+);
+
+  const [zoomPercent, setZoomPercent] = useState(100);
+  const [boardBg, setBoardBg] = useState('#0f172a');
+  const [dotColor, setDotColor] = useState('#fdf8fa');
+ 
 
   useEffect(() => {
-    fetch(API_URL)
-      .then((res) => res.json())
-      .then((savedNodes) =>
-        setNodes(
-          savedNodes.map((n) => ({
-            ...n,
-            data: {
-              rawContent: n.data.text,
-              width: n.data.width,
-              height: n.data.height,
-              onDelete: deleteNote,
-            },
-          }))
-        )
-      );
-  }, [setNodes, deleteNote]);
+    saveAllItems(nodes);
+  }, [nodes]);
+
 
   const createNoteAt = (x, y) => {
     const newId = String(Date.now());
@@ -64,13 +60,9 @@ function CanvasBoard() {
       data: { rawContent: initialPayload, width: 200, height: 80, onDelete: deleteNote },
     };
 
-    setNodes((nds) => [...nds, newNode]);
+    
 
-    fetch(API_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id: newId, content: initialPayload, x, y, width: 200, height: 80 }),
-    });
+    setNodes((nds) => [...nds, newNode]);
   };
 
   const handleSidebarClick = () => {
@@ -88,17 +80,15 @@ function CanvasBoard() {
       createNoteAt(Math.round(pos.x), Math.round(pos.y));
     }
   };
+  <Sidebar
+    onSpawnCenter={() => handleSidebarClick()}
+    onDropAtScreenPos={(_, x, y) => {
+      const pos = screenToFlowPosition({ x, y });
+      createNoteAt(Math.round(pos.x), Math.round(pos.y));
+  }}
+   onUploadImageClick={() => alert('Image upload coming soon!')}
+  />
 
-  const onNodeDragStop = useCallback((event, node) => {
-    fetch(API_URL + '/' + node.id, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        x: Math.round(node.position.x),
-        y: Math.round(node.position.y),
-      }),
-    });
-  }, []);
 
   return (
     <div style={{ display: 'flex', width: '100vw', height: '100vh', background: boardBg }}>
@@ -112,7 +102,6 @@ function CanvasBoard() {
         <ReactFlow
           nodes={nodes}
           onNodesChange={onNodesChange}
-          onNodeDragStop={onNodeDragStop}
           onMove={(_, viewport) => setZoomPercent(Math.round(viewport.zoom * 100))}
           nodesConnectable={false}
           nodeTypes={nodeTypes}
