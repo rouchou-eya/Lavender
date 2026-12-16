@@ -84,10 +84,11 @@ function CanvasBoard() {
     onSpawnCenter={() => handleSidebarClick()}
     onDropAtScreenPos={(_, x, y) => {
       const pos = screenToFlowPosition({ x, y });
-      createNoteAt(Math.round(pos.x), Math.round(pos.y));
-  }}
-   onUploadImageClick={() => alert('Image upload coming soon!')}
+      reateNoteAt(Math.round(pos.x), Math.round(pos.y));
+    }}
+    onUploadImageClick={() => alert('Image upload coming soon!')}
   />
+
 
 
   return (
